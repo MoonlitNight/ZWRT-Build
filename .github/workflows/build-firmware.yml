@@ -9,7 +9,7 @@ on:
   #   每天 21:07        '7 21 * * *'
   #   每 3 天           '7 21 */3 * *'
   #   每周一 21:07      '7 21 * * 1'
-  # 定时跑时用的是下面「默认被选中」的四台机型
+  # 定时跑固定编译 F7005MV3
   schedule:
     - cron: '7 21 * * *'
       timezone: "Asia/Shanghai"
@@ -17,69 +17,11 @@ on:
       timezone: "Asia/Shanghai"
   workflow_dispatch:
     inputs:
-      # ---------- 默认勾选：这四台一次全编 ----------
-      dev_star_sg350h:
-        description: 'SG350H · 211M UBI'
-        type: boolean
-        default: true
-      dev_zte_f7005tv3:
-        description: 'F7005TV3 · 10G-EPON'
-        type: boolean
-        default: true
+      # ---------- F7005MV3 ----------
       dev_zte_f7005mv3:
         description: 'F7005MV3'
         type: boolean
         default: true
-      dev_zte_g7615:
-        description: 'G7615 · 升级包 + itb（无 Wi-Fi）'
-        type: boolean
-        default: false
-      # ---------- 其他光猫 ----------
-      dev_zte_g7615av5:
-        description: 'G7615AV5 · 升级包 + itb'
-        type: boolean
-        default: true
-      dev_cmdc_hx5-9salite:
-        description: 'HX5-9saLite'
-        type: boolean
-        default: false
-      dev_skyworth_sk-d840n:
-        description: 'SK-D840N'
-        type: boolean
-        default: false
-      dev_skyworth_sk-d849n-cu:
-        description: 'SK-D849N CU'
-        type: boolean
-        default: false
-      dev_zte_f7015uv3b:
-        description: 'F7015UV3b'
-        type: boolean
-        default: false
-      dev_zte_f7015tv3:
-        description: 'F7015TV3'
-        type: boolean
-        default: false
-      dev_zte_f7615uv3b:
-        description: 'F7615UV3b'
-        type: boolean
-        default: false
-      dev_zte_g7615v2:
-        description: 'G7615V2'
-        type: boolean
-        default: false
-      dev_zte_g7715v5:
-        description: 'G7715V5 · 仅 itb'
-        type: boolean
-        default: false
-      # ---------- 路由器 ----------
-      dev_zte_zxslc-sr1010:
-        description: 'SR1010'
-        type: boolean
-        default: false
-      dev_zte_zxslc-sr1010-max:
-        description: 'SR1010 Max'
-        type: boolean
-        default: false
       # ---------- 开关 ----------
       release:
         description: '编译成功后创建 Release'
@@ -103,8 +45,8 @@ permissions:
 
 jobs:
   # 先把勾选的机型汇总成一个矩阵
-  #   定时触发（inputs 全空）→ 回落到默认四台
-  #   手动触发但一个都没勾 → 直接报错，不再偷偷编默认四台
+  #   定时触发（inputs 全空）→ 回落到默认的 F7005MV3
+  #   手动触发但一个都没勾 → 直接报错，不再偷偷编默认机型
   prepare:
     name: 汇总机型
     runs-on: ubuntu-22.04
@@ -117,47 +59,19 @@ jobs:
         name: 汇总
         env:
           EVENT: ${{ github.event_name }}
-          D1: ${{ inputs.dev_star_sg350h }}
-          D2: ${{ inputs.dev_zte_f7005tv3 }}
-          D3: ${{ inputs.dev_zte_f7005mv3 }}
-          D4: ${{ inputs.dev_zte_g7615 }}
-          D5: ${{ inputs.dev_zte_g7615av5 }}
-          D6: ${{ inputs.dev_cmdc_hx5-9salite }}
-          D7: ${{ inputs.dev_skyworth_sk-d840n }}
-          D8: ${{ inputs.dev_skyworth_sk-d849n-cu }}
-          D9: ${{ inputs.dev_zte_f7015uv3b }}
-          D10: ${{ inputs.dev_zte_f7015tv3 }}
-          D11: ${{ inputs.dev_zte_f7615uv3b }}
-          D12: ${{ inputs.dev_zte_g7615v2 }}
-          D13: ${{ inputs.dev_zte_g7715v5 }}
-          D14: ${{ inputs.dev_zte_zxslc-sr1010 }}
-          D15: ${{ inputs.dev_zte_zxslc-sr1010-max }}
+          D1: ${{ inputs.dev_zte_f7005mv3 }}
         run: |
           set -euo pipefail
           list=""
-          [ "$D1"  = "true" ] && list="$list star_sg350h"
-          [ "$D2"  = "true" ] && list="$list zte_f7005tv3"
-          [ "$D3"  = "true" ] && list="$list zte_f7005mv3"
-          [ "$D4"  = "true" ] && list="$list zte_g7615"
-          [ "$D5"  = "true" ] && list="$list zte_g7615av5"
-          [ "$D6"  = "true" ] && list="$list cmdc_hx5-9salite"
-          [ "$D7"  = "true" ] && list="$list skyworth_sk-d840n"
-          [ "$D8"  = "true" ] && list="$list skyworth_sk-d849n-cu"
-          [ "$D9"  = "true" ] && list="$list zte_f7015uv3b"
-          [ "$D10" = "true" ] && list="$list zte_f7015tv3"
-          [ "$D11" = "true" ] && list="$list zte_f7615uv3b"
-          [ "$D12" = "true" ] && list="$list zte_g7615v2"
-          [ "$D13" = "true" ] && list="$list zte_g7715v5"
-          [ "$D14" = "true" ] && list="$list zte_zxslc-sr1010"
-          [ "$D15" = "true" ] && list="$list zte_zxslc-sr1010-max"
+          [ "$D1" = "true" ] && list="$list zte_f7005mv3"
 
-          # 回落只对定时触发生效：手动触发全不勾是「没想好」，不是「要默认四台」
+          # 回落只对定时触发生效：手动触发全不勾是「没想好」，不是「要默认机型」
           if [ -z "${list// /}" ]; then
             if [ "$EVENT" = "schedule" ]; then
-              list="star_sg350h zte_f7005tv3 zte_f7005mv3 zte_g7615av5"
-              echo "[i] 定时触发，使用默认四台"
+              list="zte_f7005mv3"
+              echo "[i] 定时触发，使用默认机型 F7005MV3"
             else
-              echo "::error::一个机型都没勾。手动触发必须至少选一台（定时触发才会自动用默认四台）"
+              echo "::error::一个机型都没勾。手动触发必须勾选 F7005MV3（定时触发才会自动用默认机型）"
               exit 1
             fi
           fi
@@ -288,7 +202,7 @@ jobs:
 
           # feeds install 会把包软链平铺到 package/feeds/<feed>/<包名>，
           # 只做数量级校验，避免依赖具体路径。
-          # 四个主 feed 要有 5 个包以上；第三方 feed 可能只有 2~3 个包（easytier 就是 3 个），按至少 1 个判
+          # 四个主 feed 要有 5 个包以上；第三方 feed 可能只有 2~3 个包，按至少 1 个判
           for f in $(grep -E '^src-' feeds.conf.default | awk '{print $2}'); do
             cnt=$(ls -1 "package/feeds/$f" 2>/dev/null | wc -l)
             echo "  - feed '$f': $cnt 个包"
@@ -612,11 +526,6 @@ jobs:
                 *)                       echo "- \`$(basename "$f")\`" ;;
               esac
             done
-            # G7615 V1 当前是「有线优先」形态：上游恢复了 sysupgrade.bin，但同一补丁把 PCIe/Wi-Fi 全关了
-            if [ "${DEVICE}" = "zte_g7615" ]; then
-              echo
-              echo "> **G7615 V1 注意**：上游 2026-12-09 起恢复了 \`sysupgrade.bin\`，但同一补丁把设备树里的 PCIe 控制器（pcie0/1/2、msi0/1/2、woe）全部设为 disabled——冷启动 PCIe 探测约有 60% 概率挂死 AXI 总线。所以本固件**有线口正常、Wi-Fi 起不来**，等上游后续 PCIe 冷启动补丁。"
-            fi
             echo
             echo "刷机有风险，务必确认机型匹配，并保留原厂固件备份；刷入后首次登录建议立刻修改密码。"
           } > upload/release-notes.md
@@ -639,9 +548,7 @@ jobs:
         if: ${{ (inputs.release || github.event_name == 'schedule') && !inputs.check_only }}
         uses: softprops/action-gh-release@v2
         with:
-          # Latest 全局只有一个，多机型都抢会互相顶掉；
-          # 只让主力机型做 Latest，其余照常发但不占标记
-          make_latest: ${{ matrix.device == 'star_sg350h' }}
+          make_latest: true
           tag_name: ${{ matrix.device }}-${{ steps.collect.outputs.date }}
           name: ${{ matrix.device }} ${{ steps.collect.outputs.date }}
           files: /mnt/wrt/repo/upload/*
@@ -688,7 +595,7 @@ jobs:
 
             # 1) artifact：名字形如 ZWRT-<device>-<run_number>
             #    必须用锚定正则，不能用 startswith：
-            #    zte_zxslc-sr1010 是 zte_zxslc-sr1010-max 的前缀，会误删 Max 的产物
+            #    否则短设备名会把前缀相同的长设备名产物误删
             awk -F'\t' -v p="^ZWRT-${dev}-[0-9]+$" '$2 ~ p {print $3"\t"$1}' "$ART" |
               sort -r | tail -n +$((KEEP_ART + 1)) | cut -f2 |
               while read -r id; do
@@ -717,4 +624,3 @@ jobs:
           done
 
           echo "[OK] 清理完成"
-

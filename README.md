@@ -71,41 +71,21 @@ ZWRT-Build/
 
 ## 支持的机型
 
-上游 `target/linux/zte/image/` 目前定义了 **15 个机型**，**全部 15 台都已接入工作流**（都是勾选项），默认勾选前四台（SG350H / F7005TV3 / F7005MV3 / G7615），一次构建全出这四台；其余按需点开。
+当前只保留 **ZTE ZXHN F7005MV3** 一台机型的构建，工作流的机型勾选项也只有这一台。
 
 | 默认 | input | Profile | 机型 | 产物 |
 |:---:|---|---|---|---|
-| ✅ | `dev_star_sg350h` | `star_sg350h` | STAR SG350H<br>*兼容 SG351 / SG350 v1.1* | sysupgrade + itb |
-| ✅ | `dev_zte_f7005tv3` | `zte_f7005tv3` | ZTE ZXHN F7005TV3<br>*中国电信 10G-EPON 无 Wi-Fi，2026-12-09 新增* | sysupgrade + itb |
 | ✅ | `dev_zte_f7005mv3` | `zte_f7005mv3` | ZTE ZXHN F7005MV3 | sysupgrade + itb |
-| ✅ | `dev_zte_g7615` | `zte_g7615` | ZTE ZXHN G7615<br>*有线可用，Wi-Fi 暂关* | sysupgrade + itb |
-| | `dev_zte_g7615av5` | `zte_g7615av5` | ZTE ZXHN G7615AV5<br>*测试，未实机验证* | sysupgrade + itb |
-| | `dev_cmdc_hx5-9salite` | `cmdc_hx5-9salite` | CMDC HX5-9saLite<br>*OEM F627 V6.0* | sysupgrade + itb |
-| | `dev_skyworth_sk-d840n` | `skyworth_sk-d840n` | Skyworth SK-D840N<br>*中国移动无 Wi-Fi ONU* | sysupgrade + itb |
-| | `dev_skyworth_sk-d849n-cu` | `skyworth_sk-d849n-cu` | Skyworth SK-D849N CU<br>*测试，未实机验证* | sysupgrade + itb |
-| | `dev_zte_f7015uv3b` | `zte_f7015uv3b` | ZTE ZXHN F7015UV3b<br>*测试，未实机验证* | sysupgrade + itb |
-| | `dev_zte_f7015tv3` | `zte_f7015tv3` | ZTE ZXHN F7015TV3<br>*2026-12-05 新增* | sysupgrade + itb |
-| | `dev_zte_f7615uv3b` | `zte_f7615uv3b` | ZTE ZXHN F7615UV3b<br>*测试，未实机验证* | sysupgrade + itb |
-| | `dev_zte_g7615v2` | `zte_g7615v2` | ZTE ZXHN G7615V2<br>*测试，未实机验证* | sysupgrade + itb |
-| | `dev_zte_g7715v5` | `zte_g7715v5` | ZTE ZXHN G7715V5<br>*2026-12-05 新增，Wi-Fi 7 · QCN9224* | **仅 itb，纯内存引导** |
-| | `dev_zte_zxslc-sr1010` | `zte_zxslc-sr1010` | ZTE ZXSLC SR1010 | sysupgrade + itb |
-| | `dev_zte_zxslc-sr1010-max` | `zte_zxslc-sr1010-max` | ZTE ZXSLC SR1010 Max | sysupgrade + itb |
 
-定时构建编 `star_sg350h` + `zte_f7005tv3` + `zte_f7005mv3` + `zte_g7615`，四台并行、一次出齐；面板前四台就是这四台。
-
-> **G7615 已恢复 `sysupgrade.bin`，但当前是无 Wi-Fi 形态**：上游 2026-12-09 的 PR #139 不再清空该机型的 `IMAGES`，现在和 G7615V2 / G7615AV5 一样出 `sysupgrade.bin` + `initramfs.itb`，flash 到 flash 升级可用。同一个补丁把设备树里的 PCIe 控制器（`pcie0/1/2`、`msi0/1/2`、`woe`）全部设为 `disabled`，因为 ZX279132 冷启动时 PCIe 探测约有 **60% 概率挂死 AXI 总线**——所以这一版**有线口正常、Wi-Fi 起不来**，等上游后续 PCIe 冷启动补丁（`pcie-zx279133.c` 的 `PERST#`/DBI 时序）。
->
-> **带 Wi-Fi 的 PON 机型**（G7615AV5、SK-D849N CU、F7615UV3b、G7615V2、G7715V5）上游统一标注“测试 / 未实机验证”，刷机前请确认能自行救砖。
->
-> **G7715V5 暂不能直接刷**：上游把 `IMAGES` 和 `ARTIFACTS` 都置空，只因 SPI-NAND 分区在设备侧 SecBoot 校验通过前保持只读，目前只出内存引导的 `initramfs.itb`。
+定时构建固定编 `zte_f7005mv3`。
 
 ### 接入一个新机型
 
 上游加了新机型时，在 `build-firmware.yml` 里改三处，缺一处就会“勾了不生效”：
 
 1. `workflow_dispatch.inputs` 下加一个布尔项，例如 `dev_zte_xxx`
-2. `prepare` 步骤的 `env:` 里加 `D16: ${{ inputs.dev_zte_xxx }}`（当前 D1~D15 已被占用）
-3. `prepare` 的 `run:` 里加 `[ "$D16" = "true" ] && list="$list zte_xxx"`
+2. `prepare` 步骤的 `env:` 里加 `D2: ${{ inputs.dev_zte_xxx }}`（当前 D1 已被占用）
+3. `prepare` 的 `run:` 里加 `[ "$D2" = "true" ] && list="$list zte_xxx"`
 
 `list` 里写的是 **Target Profile 名**，必须与 `target/linux/zte/image/**/*.mk` 中 `define Device/<名字>` 完全一致。写错不会静默出错，「写入基础配置」那步会用 `grep` 校验并在 2 分钟内报 `机型未生效`。
 
@@ -113,8 +93,8 @@ ZWRT-Build/
 
 GitHub 的 Run workflow 面板是按 input 顺序竖排的一列，无法分组或折叠。所以这里的做法是：
 
-- 按「默认勾选 → 其他光猫 → 路由器 → 开关」排序，常用的永远在最上面
-- description 全部压到一行以内（`SG350H · 211M UBI` 这种），避免每个选项占三行
+- 机型选项排最前，开关放最后
+- description 全部压到一行以内（`F7005MV3` 这种），避免每个选项占三行
 - 产品名放 description，Profile 名放 README，面板里保持干净
 
 ---
@@ -127,14 +107,14 @@ Actions → 左侧 `Build Firmware` → `Run workflow`，按需勾选：
 
 | 参数 | 默认 | 说明 |
 |---|:---:|---|
-| `dev_*` | 前四台 | 要编哪些机型，可多选，并行上限 4 |
+| `dev_zte_f7005mv3` | ✅ | 编译 ZTE ZXHN F7005MV3 |
 | `release` | ✅ | 编完创建 Release；定时触发总是创建 |
 | `check_only` | ⬜ | 只验证配置不编译，约 10 分钟，用来验证包名 |
 | `upstream_ref` | `next` | 上游的 ref，可填分支 / 标签 / commit |
 
 只想验证配置时记得把 `release` 关掉，否则 `check_only` 会先把 `release` 挡掉——两者同时为真时 `check_only` 优先，不会误发。
 
-一个机型都不勾会直接 `::error::` 退出，不会偷偷回落到默认四台（回落只对定时触发生效）。
+不勾 `dev_zte_f7005mv3` 会直接 `::error::` 退出，不会偷偷回落到默认机型（回落只对定时触发生效）。
 
 **定时**
 
@@ -183,8 +163,8 @@ upstream_ref: 'next'              # 默认，跟随最新
 **命名**
 
 ```
-immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-squashfs-sysupgrade.bin
-immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
+immortalwrt-<版本号>-<时间戳>-zte-zx279133-zte_f7005mv3-squashfs-sysupgrade.bin
+immortalwrt-<版本号>-<时间戳>-zte-zx279133-zte_f7005mv3-initramfs.itb
 ```
 
 `时间戳` 为北京时间 `yymmdd-HHMM`（如 `261205-2130`），同一次构建的版本号会同时写进文件名和 `/etc/openwrt_release`，刷完后在 LuCI 概览页可以对照。
@@ -196,7 +176,7 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 | `*-squashfs-sysupgrade.bin` | 系统内升级（LuCI「备份/刷写固件」或 `sysupgrade`） |
 | `*-initramfs.itb` | U-Boot / 原厂工具首次刷入、救砖 |
 
-**例外：ZTE G7715V5 只出 `initramfs.itb`**，上游把该机型的 `IMAGES` 与 `ARTIFACTS` 都置空，只能内存引导。其余机型（含 G7615）均为两种齐全。
+ZTE ZXHN F7005MV3 的两种镜像齐全。
 
 `initramfs-factory.bin` 已由上游移除（kernel1 槽只有 31.5 MiB，装不下带大插件的 initramfs）。需要救砖场景请自备一份历史 factory 镜像长期保存。
 
@@ -216,8 +196,6 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 
 默认管理地址 `192.168.1.1`，用户 `root`，密码按上游默认（空）。刷机有风险，务必保留原厂固件备份。
 
-**G7615 补充**：这一版刷完只有有线口和 PON 可用，Wi-Fi 是关掉的（原因见上面机型说明）。想用 Wi-Fi 就别刷这一版，或者刷完保留一份 `sysupgrade -b` 的配置备份方便回退。
-
 ---
 
 ## 目前编入的内容
@@ -225,11 +203,10 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 插件清单以 `plugins.conf` 为准，这里只列大类：
 
 - **ZTE 光猫（机型默认）**：`luci-app-zte-pon`、`luci-app-zte-sqm`、`npu-qos`、`sqm-npu-policy`（NPU 硬件整形，Smart SQM v4，含 USB WAN 自动选择与热插拔）、`zte-pon-tools`、`zte-core`
-- **IPTV**：`luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd`（来自 `plugins.conf`，非机型默认）
-- **内网穿透**：EasyTier、ZeroTier、Lucky
-- **网关**：Lumen（纯 C 轻量网关，Lucky 的替代实现）
+- **组网**：`luci-app-zte-mesh`
+- **内网穿透**：EasyTier
 - **工具**：ttyd（Web 终端）
-- **主题**：Maofan（猫点饭，默认）、Argon、Vantage（含实时仪表盘）
+- **主题**：Vantage（含实时仪表盘）、bootstrap（默认）
 - **中文界面**：`CONFIG_LUCI_LANG_zh_Hans=y`，已启用包的中文翻译自动跟进来
 
 完整清单在每次 Release 的 `packages-<机型>.txt` 附件里，可逐项核对。
@@ -269,7 +246,6 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 - 源码与补丁：[fxfall/ZWRT](https://github.com/fxfall/ZWRT)
 - 上游基线：[ImmortalWrt](https://github.com/immortalwrt/immortalwrt) / [OpenWrt](https://github.com/openwrt/openwrt)
 - 主题：[luci-theme-vantage](https://github.com/anothaDev/luci-theme-vantage)
-- 主题：[luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)
 
 各组件版权归原作者所有，遵循各自的许可证。
 
