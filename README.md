@@ -203,7 +203,7 @@ ZTE ZXHN F7005MV3 的两种镜像齐全。
 插件清单以 `plugins.conf` 为准，这里只列大类：
 
 - **ZTE 光猫（机型默认）**：`luci-app-zte-pon`、`luci-app-zte-sqm`、`npu-qos`、`sqm-npu-policy`（NPU 硬件整形，Smart SQM v4，含 USB WAN 自动选择与热插拔）、`zte-pon-tools`、`zte-core`
-- **组网**：`luci-app-zte-mesh`
+- **组网**：`luci-app-zmesh`
 - **内网穿透**：EasyTier
 - **工具**：ttyd（Web 终端）
 - **主题**：Vantage（含实时仪表盘）、bootstrap（默认）
